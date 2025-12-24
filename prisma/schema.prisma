@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Utilisateur {
+  id_user      Int      @id @default(autoincrement())
+  nom          String
+  email        String   @unique
+  mot_de_passe String
+  evenements   Evenement[]
+  categories   Categorie[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Evenement {
+  id_evenement Int         @id @default(autoincrement())
+  id_user      Int
+  titre        String
+  description  String?
+  date         DateTime
+  heure        String
+  lieu         String?
+  statut       String      @default("actif") // "actif", "annule", "termine"
+  id_categorie Int?
+  categorie    Categorie?  @relation(fields: [id_categorie], references: [id_categorie])
+  utilisateur  Utilisateur @relation(fields: [id_user], references: [id_user], onDelete: Cascade)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model Categorie {
+  id_categorie Int         @id @default(autoincrement())
+  nom          String
+  couleur      String
+  id_user      Int
+  utilisateur  Utilisateur @relation(fields: [id_user], references: [id_user], onDelete: Cascade)
+  evenements   Evenement[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
