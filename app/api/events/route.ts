@@ -9,6 +9,7 @@ const eventSchema = z.object({
     description: z.string().optional(),
     date: z.string().min(1, "La date est requise"),
     heure: z.string().min(1, "L'heure est requise"),
+    lieu: z.string().optional(),
     id_categorie: z.number().optional(),
 });
 
