@@ -138,11 +138,11 @@ export default function Dashboard() {
                                         }`}
                                 >
                                     <div className="flex justify-between items-start mb-4">
-                                        <div className="bg-purple-100 dark:bg-purple-900 rounded-lg p-3 text-center min-w-[60px]">
-                                            <span className="block text-sm font-bold text-purple-600 dark:text-purple-300 uppercase">
+                                        <div className="bg-[#35272b] rounded-lg p-3 text-center min-w-[60px]">
+                                            <span className="block text-sm font-bold text-red-400 uppercase">
                                                 {format(new Date(event.date), "MMM", { locale: fr })}
                                             </span>
-                                            <span className="block text-2xl font-bold text-gray-900 dark:text-white">
+                                            <span className="block text-2xl font-bold text-white">
                                                 {format(new Date(event.date), "dd")}
                                             </span>
                                         </div>

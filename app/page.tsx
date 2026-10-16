@@ -99,18 +99,18 @@ export default function Home() {
         </div>
 
         {/* CTA Section */}
-        <div className="bg-purple-700">
+        <div className="bg-[#29262b]">
           <div className="max-w-2xl mx-auto text-center py-16 px-4 sm:py-20 sm:px-6 lg:px-8">
             <h2 className="text-3xl font-extrabold text-white sm:text-4xl">
               <span className="block">Prêt à vous organiser ?</span>
               <span className="block">Créez votre compte aujourd'hui.</span>
             </h2>
-            <p className="mt-4 text-lg leading-6 text-purple-200">
+            <p className="mt-4 text-lg leading-6 text-[#d8bfc1]">
               Rejoignez des milliers d'utilisateurs qui font confiance à AgendaPro pour gérer leur quotidien.
             </p>
             <Link
               href="/register"
-              className="mt-8 w-full inline-flex items-center justify-center px-5 py-3 border border-transparent text-base font-medium rounded-md text-purple-600 bg-white hover:bg-purple-50 sm:w-auto transition-colors"
+              className="mt-8 w-full inline-flex items-center justify-center px-5 py-3 border border-transparent text-base font-medium rounded-md text-white bg-red-600 hover:bg-red-700 sm:w-auto transition-colors"
             >
               Commencer maintenant <ArrowRight className="ml-2 h-5 w-5" />
             </Link>

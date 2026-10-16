@@ -1,17 +1,40 @@
 @import "tailwindcss";
 
 :root {
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  --primary: #8b5cf6;
-  --secondary: #3b82f6;
+  --background: #202025;
+  --foreground: #f5f3f0;
+  --muted: #b7b2b0;
+  --accent: #e33434;
+  --accent-deep: #b9232b;
+  --line: rgba(255, 255, 255, 0.14);
+  --panel: rgba(32, 32, 37, 0.82);
 }
 
+* { box-sizing: border-box; }
+html { background: var(--background); }
 body {
-  background: linear-gradient(135deg, #1e1b4b 0%, #172554 100%);
-  color: var(--foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
   min-height: 100vh;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-lato), sans-serif;
+}
+
+.vanta-background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--background);
+}
+
+.app-content {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+}
+
+h1, h2, h3, h4, .font-serif {
+  font-family: var(--font-playfair), Georgia, serif;
 }
 
 /* Glassmorphism Utilities */
@@ -19,11 +42,11 @@ body {
 .glass-card,
 .glass-input,
 .glass-button {
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--panel);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.18);
 }
 
 .glass-card {
@@ -31,39 +54,40 @@ body {
 }
 
 .glass-input {
-  @apply rounded-lg px-4 py-2 outline-none focus:ring-2 focus:ring-purple-500 transition-all;
+  @apply rounded-lg px-4 py-2 outline-none transition-all;
+  color: var(--foreground);
 }
 
 .glass-button {
-  @apply rounded-lg px-6 py-2 font-medium hover:bg-white/30 transition-all active:scale-95;
+  @apply rounded-lg px-6 py-2 font-medium transition-all active:scale-95;
 }
+
+.glass-input:focus,
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px rgba(227, 52, 52, 0.18);
+  outline: none;
+}
+
+.bg-purple-600, .bg-purple-700 { background-color: var(--accent) !important; }
+.hover\:bg-purple-700:hover { background-color: var(--accent-deep) !important; }
+.text-purple-600, .text-purple-500, .text-purple-400 { color: var(--accent) !important; }
+.border-purple-600 { border-color: var(--accent) !important; }
+.from-purple-600 { --tw-gradient-from: var(--accent) var(--tw-gradient-from-position) !important; }
+.to-blue-600 { --tw-gradient-to: var(--accent-deep) var(--tw-gradient-to-position) !important; }
+.text-gray-900 { color: var(--foreground) !important; }
+.text-gray-600, .text-gray-700, .text-gray-500,
+.text-gray-400, .text-gray-300 { color: var(--muted) !important; }
+.bg-white, .dark\:bg-gray-700 { background-color: rgba(255, 255, 255, 0.08) !important; }
+.border-gray-300, .dark\:border-gray-600 { border-color: var(--line) !important; }
 
 /* Select element hover effects */
-select:hover {
-  background-color: #7c3aed !important;
-  border-color: #a78bfa !important;
-}
-
-/* Each option element hover effect */
 select option {
-  background-color: #1f2937;
-  color: white;
+  background: #29292f;
+  color: var(--foreground);
   padding: 8px;
 }
 
-select option:hover {
-  background-color: #7c3aed !important;
-  background: #7c3aed !important;
-  color: white !important;
-}
-
-select option:checked {
-  background-color: #6d28d9 !important;
-  background: linear-gradient(#6d28d9, #6d28d9) !important;
-  color: white !important;
-}
-
-select option:focus {
-  background-color: #7c3aed !important;
-  outline: none !important;
-}
+::selection { background: rgba(227, 52, 52, 0.35); color: white; }
