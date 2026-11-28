@@ -133,7 +133,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                             Retour au tableau de bord
                         </Link>
                         <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-                            Modifier l'événement
+                            Modifier l&apos;événement
                         </h1>
                     </div>
                     <button
@@ -149,7 +149,7 @@ export default function EditEventPage({ params }: { params: Promise<{ id: string
                     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                         <div>
                             <label className="block text-sm font-medium text-gray-700 dark:text-gray-200">
-                                Titre de l'événement
+                                Titre de l&apos;événement
                             </label>
                             <input
                                 {...register("titre")}

@@ -104,7 +104,7 @@ export default function NewEventPage() {
                     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                         <div>
                             <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-2">
-                                Titre de l'événement
+                                Titre de l&apos;événement
                             </label>
                             <input
                                 {...register("titre")}
@@ -202,7 +202,7 @@ export default function NewEventPage() {
                                 className="glass-button bg-purple-600 text-white hover:bg-purple-700 flex items-center"
                             >
                                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                Créer l'événement
+                                Créer l&apos;événement
                             </button>
                         </div>
                     </form>

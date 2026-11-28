@@ -2,10 +2,11 @@
 
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Navbar from "@/components/Navbar";
-import { User, Calendar, CheckCircle, XCircle, TrendingUp } from "lucide-react";
-import { isPast, parseISO } from "date-fns";
+import { CalendarDays, CheckCircle2, CircleX, TrendingUp } from "lucide-react";
+import { format, isPast } from "date-fns";
+import { fr } from "date-fns/locale";
 
 interface Event {
     id_evenement: number;
@@ -13,287 +14,215 @@ interface Event {
     date: string;
     heure: string;
     statut: string;
+    categorie?: { nom: string; couleur: string } | null;
 }
 
-interface EventStats {
-    total: number;
-    actifs: number;
-    annules: number;
-    termines: number;
-    aVenir: number;
+type EventFilter = "all" | "upcoming" | "done" | "cancelled";
+
+const states: { id: Exclude<EventFilter, "all">; label: string; color: string }[] = [
+    { id: "upcoming", label: "À venir", color: "var(--blue)" },
+    { id: "done", label: "Terminés", color: "var(--teal)" },
+    { id: "cancelled", label: "Annulés", color: "var(--rose)" },
+];
+
+function getEventDate(event: Event) {
+    return new Date(`${event.date.slice(0, 10)}T${event.heure}`);
+}
+
+function getEventState(event: Event): Exclude<EventFilter, "all"> {
+    if (event.statut === "annule") return "cancelled";
+    if (event.statut === "termine" || isPast(getEventDate(event))) return "done";
+    return "upcoming";
 }
 
 export default function ProfilePage() {
     const { data: session, status } = useSession();
     const router = useRouter();
     const [events, setEvents] = useState<Event[]>([]);
-    const [stats, setStats] = useState<EventStats>({
-        total: 0,
-        actifs: 0,
-        annules: 0,
-        termines: 0,
-        aVenir: 0,
-    });
+    const [filter, setFilter] = useState<EventFilter>("all");
     const [isLoading, setIsLoading] = useState(true);
 
-    useEffect(() => {
-        if (status === "unauthenticated") {
-            router.push("/login");
-        } else if (status === "authenticated") {
-            fetchEvents();
-        }
-    }, [status, router]);
-
-    const fetchEvents = async () => {
+    const fetchEvents = useCallback(async () => {
         try {
-            const res = await fetch("/api/events");
-            if (res.ok) {
-                const data = await res.json();
-                setEvents(data);
-                calculateStats(data);
-            }
+            const response = await fetch("/api/events");
+            if (!response.ok) throw new Error("Impossible de charger les événements.");
+            setEvents(await response.json());
         } catch (error) {
             console.error("Failed to fetch events", error);
         } finally {
             setIsLoading(false);
         }
-    };
+    }, []);
 
-    const calculateStats = (eventList: Event[]) => {
-        const now = new Date();
-        const actifs = eventList.filter((e) => e.statut === "actif");
-        const annules = eventList.filter((e) => e.statut === "annule");
-
-        const termines = actifs.filter((e) => {
-            const eventDateTime = parseISO(`${e.date}T${e.heure}`);
-            return isPast(eventDateTime);
-        });
-
-        const aVenir = actifs.filter((e) => {
-            const eventDateTime = parseISO(`${e.date}T${e.heure}`);
-            return !isPast(eventDateTime);
-        });
-
-        setStats({
-            total: eventList.length,
-            actifs: actifs.length,
-            annules: annules.length,
-            termines: termines.length,
-            aVenir: aVenir.length,
-        });
-    };
-
-    const cancelEvent = async (id: number) => {
-        if (!confirm("Êtes-vous sûr de vouloir annuler cet événement ?")) return;
-
-        try {
-            const res = await fetch(`/api/events/${id}/cancel`, {
-                method: "PATCH",
-            });
-            if (res.ok) {
-                fetchEvents();
-            }
-        } catch (error) {
-            console.error("Failed to cancel event", error);
+    useEffect(() => {
+        if (status === "unauthenticated") {
+            router.replace("/login");
+        } else if (status === "authenticated") {
+            void fetchEvents();
         }
-    };
+    }, [status, router, fetchEvents]);
+
+    const counts = useMemo(() => ({
+        upcoming: events.filter((event) => getEventState(event) === "upcoming").length,
+        done: events.filter((event) => getEventState(event) === "done").length,
+        cancelled: events.filter((event) => getEventState(event) === "cancelled").length,
+    }), [events]);
+    const total = events.length;
+    const circumference = 2 * Math.PI * 52;
+    let offset = 0;
+    const arcs = states.map((state) => {
+        const length = total ? (counts[state.id] / total) * circumference : 0;
+        const arc = { ...state, length, offset };
+        offset += length;
+        return arc;
+    });
+
+    const visibleEvents = events
+        .filter((event) => filter === "all" || getEventState(event) === filter)
+        .sort((a, b) => getEventDate(a).getTime() - getEventDate(b).getTime());
 
     if (status === "loading" || isLoading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-purple-600"></div>
-            </div>
-        );
+        return <div className="loading-screen" role="status">Chargement de votre profil…</div>;
     }
 
+    const name = session?.user?.name || "Mon profil";
+    const initial = name.trim().charAt(0).toUpperCase() || "A";
+
     return (
-        <div className="min-h-screen">
+        <>
             <Navbar />
-
-            <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                {/* Profile Header */}
-                <div className="glass-card mb-8">
-                    <div className="flex items-center space-x-6">
-                        <div className="bg-gradient-to-br from-purple-500 to-blue-500 rounded-full p-6">
-                            <User className="h-16 w-16 text-white" />
-                        </div>
+            <main className="wrap page">
+                <section className="glass-card profile-cover">
+                    <div className="profile-banner" />
+                    <div className="profile-identity">
+                        <span className="avatar profile-avatar">{initial}</span>
                         <div>
-                            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-                                {session?.user?.name}
-                            </h1>
-                            <p className="text-gray-600 dark:text-gray-300">{session?.user?.email}</p>
-                            <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-                                Membre depuis {new Date().toLocaleDateString("fr-FR")}
-                            </p>
+                            <h1>{name}</h1>
+                            <p className="muted">{session?.user?.email}</p>
                         </div>
                     </div>
-                </div>
+                </section>
 
-                {/* Statistics Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                    <div className="glass-card">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-sm text-gray-600 dark:text-gray-400">Total</p>
-                                <p className="text-3xl font-bold text-gray-900 dark:text-white">{stats.total}</p>
-                            </div>
-                            <Calendar className="h-12 w-12 text-purple-500" />
-                        </div>
-                    </div>
+                <section className="stats-grid profile-stats" aria-label="Statistiques des événements">
+                    <StatCard label="Total" value={total} icon={<CalendarDays />} color="var(--primary-light)" />
+                    <StatCard label="À venir" value={counts.upcoming} icon={<TrendingUp />} color="var(--blue)" />
+                    <StatCard label="Terminés" value={counts.done} icon={<CheckCircle2 />} color="var(--teal)" />
+                    <StatCard label="Annulés" value={counts.cancelled} icon={<CircleX />} color="var(--rose)" />
+                </section>
 
-                    <div className="glass-card">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-sm text-gray-600 dark:text-gray-400">À venir</p>
-                                <p className="text-3xl font-bold text-green-600">{stats.aVenir}</p>
-                            </div>
-                            <TrendingUp className="h-12 w-12 text-green-500" />
-                        </div>
-                    </div>
-
-                    <div className="glass-card">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-sm text-gray-600 dark:text-gray-400">Terminés</p>
-                                <p className="text-3xl font-bold text-gray-600">{stats.termines}</p>
-                            </div>
-                            <CheckCircle className="h-12 w-12 text-gray-500" />
-                        </div>
-                    </div>
-
-                    <div className="glass-card">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-sm text-gray-600 dark:text-gray-400">Annulés</p>
-                                <p className="text-3xl font-bold text-red-600">{stats.annules}</p>
-                            </div>
-                            <XCircle className="h-12 w-12 text-red-500" />
-                        </div>
-                    </div>
-                </div>
-
-                {/* Event Status Chart */}
-                <div className="glass-card mb-8">
-                    <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-                        Statistiques des événements
-                    </h2>
-                    <div className="space-y-4">
-                        <div>
-                            <div className="flex justify-between mb-2">
-                                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                                    À venir ({stats.aVenir})
-                                </span>
-                                <span className="text-sm text-gray-500">
-                                    {stats.total > 0 ? Math.round((stats.aVenir / stats.total) * 100) : 0}%
-                                </span>
-                            </div>
-                            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-4">
-                                <div
-                                    className="bg-gradient-to-r from-green-400 to-green-600 h-4 rounded-full transition-all duration-500"
-                                    style={{ width: `${stats.total > 0 ? (stats.aVenir / stats.total) * 100 : 0}%` }}
-                                ></div>
+                <section className="profile-grid">
+                    <div className="glass-card distribution-card">
+                        <h2 className="section-title">Répartition</h2>
+                        <div className="donut-wrap">
+                            <svg viewBox="0 0 128 128" role="img" aria-label={`${total} événements répartis par statut`}>
+                                <circle cx="64" cy="64" r="52" fill="none" stroke="rgba(255,255,255,.07)" strokeWidth="14" />
+                                {total > 0 && arcs.map((arc) => (
+                                    <circle
+                                        key={arc.id}
+                                        cx="64"
+                                        cy="64"
+                                        r="52"
+                                        fill="none"
+                                        stroke={arc.color}
+                                        strokeWidth="14"
+                                        strokeDasharray={`${arc.length} ${circumference - arc.length}`}
+                                        strokeDashoffset={-arc.offset}
+                                    />
+                                ))}
+                            </svg>
+                            <div className="donut-total">
+                                <strong>{total}</strong>
+                                <span className="muted">événements</span>
                             </div>
                         </div>
-
-                        <div>
-                            <div className="flex justify-between mb-2">
-                                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                                    Terminés ({stats.termines})
-                                </span>
-                                <span className="text-sm text-gray-500">
-                                    {stats.total > 0 ? Math.round((stats.termines / stats.total) * 100) : 0}%
-                                </span>
-                            </div>
-                            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-4">
-                                <div
-                                    className="bg-gradient-to-r from-gray-400 to-gray-600 h-4 rounded-full transition-all duration-500"
-                                    style={{ width: `${stats.total > 0 ? (stats.termines / stats.total) * 100 : 0}%` }}
-                                ></div>
-                            </div>
-                        </div>
-
-                        <div>
-                            <div className="flex justify-between mb-2">
-                                <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                                    Annulés ({stats.annules})
-                                </span>
-                                <span className="text-sm text-gray-500">
-                                    {stats.total > 0 ? Math.round((stats.annules / stats.total) * 100) : 0}%
-                                </span>
-                            </div>
-                            <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-4">
-                                <div
-                                    className="bg-gradient-to-r from-red-400 to-red-600 h-4 rounded-full transition-all duration-500"
-                                    style={{ width: `${stats.total > 0 ? (stats.annules / stats.total) * 100 : 0}%` }}
-                                ></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Events List with Cancel Option */}
-                <div className="glass-card">
-                    <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-                        Mes événements
-                    </h2>
-                    {events.length === 0 ? (
-                        <p className="text-center text-gray-500 dark:text-gray-400 py-8">
-                            Aucun événement trouvé
-                        </p>
-                    ) : (
-                        <div className="space-y-3">
-                            {events.map((event) => {
-                                const eventDateTime = parseISO(`${event.date}T${event.heure}`);
-                                const isEnded = isPast(eventDateTime);
-                                const isCancelled = event.statut === "annule";
-
+                        <div className="distribution-legend">
+                            {states.map((state) => {
+                                const percent = total ? Math.round((counts[state.id] / total) * 100) : 0;
                                 return (
-                                    <div
-                                        key={event.id_evenement}
-                                        className={`p-4 rounded-lg border-2 ${isCancelled
-                                            ? "border-red-300 bg-red-50 dark:bg-red-900/20"
-                                            : isEnded
-                                                ? "border-gray-300 bg-gray-50 dark:bg-gray-800/50"
-                                                : "border-green-300 bg-green-50 dark:bg-green-900/20"
-                                            }`}
-                                    >
-                                        <div className="flex justify-between items-center">
-                                            <div className="flex-1">
-                                                <h3 className="font-semibold text-gray-900 dark:text-white">
-                                                    {event.titre}
-                                                </h3>
-                                                <p className="text-sm text-gray-600 dark:text-gray-400">
-                                                    {new Date(event.date).toLocaleDateString("fr-FR")} à {event.heure}
-                                                </p>
-                                            </div>
-                                            <div className="flex items-center space-x-3">
-                                                <span
-                                                    className={`px-3 py-1 rounded-full text-xs font-medium ${isCancelled
-                                                        ? "bg-red-200 text-red-800 dark:bg-red-800 dark:text-red-200"
-                                                        : isEnded
-                                                            ? "bg-gray-200 text-gray-800 dark:bg-gray-700 dark:text-gray-200"
-                                                            : "bg-green-200 text-green-800 dark:bg-green-800 dark:text-green-200"
-                                                        }`}
-                                                >
-                                                    {isCancelled ? "Annulé" : isEnded ? "Terminé" : "À venir"}
-                                                </span>
-                                                {!isCancelled && !isEnded && (
-                                                    <button
-                                                        onClick={() => cancelEvent(event.id_evenement)}
-                                                        className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm rounded-lg transition-colors"
-                                                    >
-                                                        Annuler
-                                                    </button>
-                                                )}
-                                            </div>
-                                        </div>
+                                    <div key={state.id}>
+                                        <span><i style={{ backgroundColor: state.color }} />{state.label}</span>
+                                        <span className="muted">{counts[state.id]} · {percent}%</span>
                                     </div>
                                 );
                             })}
                         </div>
-                    )}
-                </div>
+                    </div>
+
+                    <div className="glass-card profile-events-card">
+                        <div className="profile-events-heading">
+                            <h2 className="section-title">Mes événements</h2>
+                            <div className="filter-tabs" role="tablist" aria-label="Filtrer les événements">
+                                {[
+                                    { id: "all", label: "Tous" },
+                                    { id: "upcoming", label: "À venir" },
+                                    { id: "done", label: "Terminés" },
+                                    { id: "cancelled", label: "Annulés" },
+                                ].map((item) => (
+                                    <button
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={filter === item.id}
+                                        className={`filter-tab ${filter === item.id ? "active" : ""}`}
+                                        key={item.id}
+                                        onClick={() => setFilter(item.id as EventFilter)}
+                                    >
+                                        {item.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        <div className="profile-event-list">
+                            {visibleEvents.length ? visibleEvents.map((event) => {
+                                const state = getEventState(event);
+                                const date = getEventDate(event);
+                                return (
+                                    <div className="event-row profile-event-row" key={event.id_evenement}>
+                                        <span className="event-color-bar" style={{ backgroundColor: event.categorie?.couleur || "var(--primary-light)" }} />
+                                        <div className="event-summary">
+                                            <strong>{event.titre}</strong>
+                                            <span className="muted">
+                                                {format(date, "d MMMM yyyy", { locale: fr })}, {event.heure}
+                                                {event.categorie ? ` · ${event.categorie.nom}` : ""}
+                                            </span>
+                                        </div>
+                                        <span className="status-chip" style={{ "--chip-color": states.find((item) => item.id === state)?.color } as React.CSSProperties}>
+                                            {state === "upcoming" ? "À venir" : state === "done" ? "Terminé" : "Annulé"}
+                                        </span>
+                                    </div>
+                                );
+                            }) : (
+                                <div className="empty-state">
+                                    <CalendarDays size={28} />
+                                    <strong>Aucun événement dans cette catégorie</strong>
+                                    <span className="muted">Ajoutez un rendez-vous pour le voir ici.</span>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </section>
             </main>
+        </>
+    );
+}
+
+function StatCard({
+    label,
+    value,
+    icon,
+    color,
+}: {
+    label: string;
+    value: number;
+    icon: React.ReactNode;
+    color: string;
+}) {
+    return (
+        <div className="glass-card stat-card">
+            <div>
+                <p className="muted">{label}</p>
+                <strong>{value}</strong>
+            </div>
+            <span className="stat-icon" style={{ "--icon-color": color } as React.CSSProperties}>{icon}</span>
         </div>
     );
 }

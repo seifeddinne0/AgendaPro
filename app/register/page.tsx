@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Loader2 } from "lucide-react";
+import { CalendarDays, CheckCircle2, Loader2, LockKeyhole, Tag } from "lucide-react";
 
 const registerSchema = z.object({
     nom: z.string().min(1, "Le nom est requis"),
@@ -66,124 +66,110 @@ export default function RegisterPage() {
             }
 
             router.push("/login");
-        } catch (err: any) {
-            setError(err.message);
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : "Une erreur est survenue");
         } finally {
             setIsLoading(false);
         }
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center p-4">
-            <div className="glass-card w-full max-w-md space-y-8">
-                <div className="text-center">
-                    <h2 className="text-3xl font-bold text-gray-900 dark:text-white">
-                        Créer un compte
-                    </h2>
-                    <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-                        Rejoignez AgendaPro dès aujourd'hui
-                    </p>
+        <main className="auth-layout">
+            <aside className="auth-brand-panel">
+                <Link href="/" className="brand">
+                    <span className="brand-mark"><CalendarDays size={20} /></span>
+                    <span>AgendaPro</span>
+                </Link>
+                <div>
+                    <h1 className="auth-hero-title">Votre semaine, enfin claire.</h1>
+                    <div className="auth-benefits">
+                        <div><LockKeyhole size={20} /><span>Un agenda privé, lié à votre compte</span></div>
+                        <div><Tag size={20} /><span>Des catégories en couleur</span></div>
+                        <div><CheckCircle2 size={20} /><span>Suivez ce qui est fait</span></div>
+                    </div>
                 </div>
+                <p className="faint small-copy">© AgendaPro</p>
+            </aside>
 
-                <form className="mt-8 space-y-6" onSubmit={handleSubmit(onSubmit)}>
-                    {error && (
-                        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative" role="alert">
-                            <span className="block sm:inline">{error}</span>
-                        </div>
-                    )}
+            <section className="auth-form-panel">
+                <div className="auth-content">
+                    <Link href="/" className="brand auth-mobile-brand">
+                        <span className="brand-mark"><CalendarDays size={21} /></span>
+                        <span>AgendaPro</span>
+                    </Link>
+                    <div className="glass-card auth-card">
+                        <h1 className="auth-title">Créez votre agenda</h1>
+                        <p className="muted auth-description">Gratuit, simple, prêt en une minute.</p>
 
-                    <div className="space-y-4">
-                        <div>
-                            <label htmlFor="nom" className="block text-sm font-medium text-gray-700 dark:text-gray-200">
-                                Nom complet
-                            </label>
-                            <input
-                                id="nom"
-                                type="text"
-                                {...register("nom")}
-                                className="glass-input mt-1 block w-full"
-                                placeholder="your name"
-                            />
-                            {errors.nom && (
-                                <p className="text-red-500 text-xs mt-1">{errors.nom.message}</p>
-                            )}
-                        </div>
+                        <form className="auth-form" onSubmit={handleSubmit(onSubmit)}>
+                            {error && <p className="error-message" role="alert">{error}</p>}
 
-                        <div>
-                            <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-200">
-                                Adresse email
-                            </label>
-                            <input
-                                id="email"
-                                type="email"
-                                {...register("email")}
-                                className="glass-input mt-1 block w-full"
-                                placeholder="yourname@exemple.com"
-                            />
-                            {errors.email && (
-                                <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>
-                            )}
-                        </div>
+                            <div>
+                                <label className="form-label" htmlFor="nom">Nom</label>
+                                <input
+                                    id="nom"
+                                    type="text"
+                                    autoComplete="name"
+                                    {...register("nom")}
+                                    className="glass-input"
+                                    placeholder="Votre nom"
+                                />
+                                {errors.nom && <p className="field-error">{errors.nom.message}</p>}
+                            </div>
 
-                        <div>
-                            <label htmlFor="mot_de_passe" className="block text-sm font-medium text-gray-700 dark:text-gray-200">
-                                Mot de passe
-                            </label>
-                            <input
-                                id="mot_de_passe"
-                                type="password"
-                                {...register("mot_de_passe")}
-                                className="glass-input mt-1 block w-full"
-                                placeholder="••••••••"
-                            />
-                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                                Minimum 6 caractères, 1 majuscule, 1 chiffre
-                            </p>
-                            {errors.mot_de_passe && (
-                                <p className="text-red-500 text-xs mt-1">{errors.mot_de_passe.message}</p>
-                            )}
-                        </div>
+                            <div>
+                                <label className="form-label" htmlFor="email">E-mail</label>
+                                <input
+                                    id="email"
+                                    type="email"
+                                    autoComplete="email"
+                                    {...register("email")}
+                                    className="glass-input"
+                                    placeholder="vous@exemple.com"
+                                />
+                                {errors.email && <p className="field-error">{errors.email.message}</p>}
+                            </div>
 
-                        <div>
-                            <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 dark:text-gray-200">
-                                Confirmer le mot de passe
-                            </label>
-                            <input
-                                id="confirmPassword"
-                                type="password"
-                                {...register("confirmPassword")}
-                                className="glass-input mt-1 block w-full"
-                                placeholder="••••••••"
-                            />
-                            {errors.confirmPassword && (
-                                <p className="text-red-500 text-xs mt-1">{errors.confirmPassword.message}</p>
-                            )}
-                        </div>
+                            <div>
+                                <label className="form-label" htmlFor="mot_de_passe">Mot de passe</label>
+                                <input
+                                    id="mot_de_passe"
+                                    type="password"
+                                    autoComplete="new-password"
+                                    {...register("mot_de_passe")}
+                                    className="glass-input"
+                                    placeholder="••••••••"
+                                />
+                                <p className="faint password-hint">Minimum 6 caractères, 1 majuscule, 1 chiffre.</p>
+                                {errors.mot_de_passe && <p className="field-error">{errors.mot_de_passe.message}</p>}
+                            </div>
+
+                            <div>
+                                <label className="form-label" htmlFor="confirmPassword">Confirmer le mot de passe</label>
+                                <input
+                                    id="confirmPassword"
+                                    type="password"
+                                    autoComplete="new-password"
+                                    {...register("confirmPassword")}
+                                    className="glass-input"
+                                    placeholder="••••••••"
+                                />
+                                {errors.confirmPassword && <p className="field-error">{errors.confirmPassword.message}</p>}
+                            </div>
+
+                            <button type="submit" disabled={isLoading} className="btn btn-primary auth-submit">
+                                {isLoading && <Loader2 size={17} className="animate-spin" />}
+                                Créer mon compte
+                            </button>
+                        </form>
                     </div>
 
-                    <div>
-                        <button
-                            type="submit"
-                            disabled={isLoading}
-                            className="glass-button w-full flex justify-center items-center bg-purple-600 hover:bg-purple-700 text-white"
-                        >
-                            {isLoading ? (
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            ) : null}
-                            S'inscrire
-                        </button>
-                    </div>
-                </form>
-
-                <div className="text-center">
-                    <p className="text-sm text-gray-600 dark:text-gray-300">
+                    <p className="auth-switch muted">
                         Déjà un compte ?{" "}
-                        <Link href="/login" className="font-medium text-purple-600 hover:text-purple-500 dark:text-purple-400">
-                            Se connecter
-                        </Link>
+                        <Link href="/login">Connexion</Link>
                     </p>
                 </div>
-            </div>
-        </div>
+            </section>
+        </main>
     );
 }

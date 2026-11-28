@@ -50,11 +50,12 @@ export default function VantaNet() {
                         minWidth: 200,
                         scale: 1,
                         scaleMobile: 1,
-                        color: 0x8c5e5e,
-                        backgroundColor: 0x202025,
-                        points: 11,
-                        maxDistance: 20,
-                        spacing: 19,
+                        color: 0x6a5af5,
+                        backgroundColor: 0x0c0f1f,
+                        backgroundAlpha: 0,
+                        points: 9,
+                        maxDistance: 18,
+                        spacing: 24,
                     });
                 }
             } catch (error) {
